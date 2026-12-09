@@ -40,7 +40,7 @@ export function plannedCard(iso, today, rerender) {
     } catch (err) { toast(err.message, { error: true }); }
   };
   return h('section', { class: 'card list pl-card' },
-    h('div', { class: 'pl-head' }, h('h2', {}, 'Geplant für heute'), h('a', { class: 'link', href: '#/rezepte/woche' }, 'Wochenplan ›')),
+    h('div', { class: 'pl-head' }, h('h2', {}, 'Geplant für heute'), h('a', { class: 'link', href: '#/rezepte/woche' }, 'Wochenplan', icon('chevron', { size: 13, cls: 'inl link-chev' }))),
     ...list.map((x) => {
       const kc = kcalOfRecipe(x.recipe) * x.factor;
       const meta = [MEAL_SHORT[x.meal], kc ? `${fmt(kc)} kcal` : null, x.done ? 'eingetragen' : `${x.recipe.time} min`].filter(Boolean).join(' · ');

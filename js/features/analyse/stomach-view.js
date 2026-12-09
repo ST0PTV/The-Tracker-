@@ -133,7 +133,7 @@ function planBlock(iso, today, sl, bed, rerender) {
     h('section', { class: 'card list' }, ...p.items.map((it) => h('div', { class: 'row st-row' },
       h('span', { class: `st-t${it.done ? '' : ' open'}` }, hm(it.h)),
       h('span', { class: 'grow' }, h('b', {}, LABEL[it.meal]), h('small', {}, `${P.split[it.meal]} % ≈ ${fmt(r10(it.target))} kcal${pr ? ` · ${pr}` : ''}`)),
-      h('span', { class: 'st-v' }, it.done ? h('b', {}, `✓ ${fmt(it.eaten)} kcal`) : it.rest != null ? h('b', {}, `noch ≈ ${fmt(r10(it.rest))} kcal`) : null)))),
+      h('span', { class: 'st-v' }, it.done ? h('b', {}, icon('check', { size: 14, cls: 'inl' }), ` ${fmt(it.eaten)} kcal`) : it.rest != null ? h('b', {}, `noch ≈ ${fmt(r10(it.rest))} kcal`) : null)))),
     over ? h('p', { class: 'small muted' }, `Das Tagesziel ist schon erreicht (${fmt(p.eatenAll)} kcal).`) : null,
     h('button', { class: 'btn block', type: 'button', onclick: () => openPlanSettings(rerender) }, 'Plan anpassen'),
     h('p', { class: 'an-note' }, `Aufteilung „${PLAN_PRESETS[P.preset].label}“, Essfenster ${String(P.first).replace('.', ',')} h nach dem Aufstehen bis ${String(P.gap).replace('.', ',')} h vor dem Schlafen. Faustregel, keine Vorgabe.`)];

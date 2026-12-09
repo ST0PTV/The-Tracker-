@@ -20,7 +20,7 @@ import { openAdd } from '../journal/add-sheet.js';
 import { openAmount } from '../journal/amount-sheet.js';
 import { openFoodForm } from '../journal/food-form.js';
 
-const FILTERS = [['all', 'Alle'], ['own', 'Eigene'], ['recipe', 'Rezepte'], ['scan', 'Gescannt'], ['fav', '★'], ['recent', 'Zuletzt']];
+const FILTERS = [['all', 'Alle'], ['own', 'Eigene'], ['recipe', 'Rezepte'], ['scan', 'Gescannt'], ['fav', 'Favoriten'], ['recent', 'Zuletzt']];
 const SRC = { custom: 'Eigen', off: 'Scan', bls: 'BLS', recipe: 'Rezept' };
 let filter = 'all';
 let query = '';
@@ -150,7 +150,7 @@ export function foodsView(rerender) {
     const l = filtered();
     results.replaceChildren(l.length
       ? h('section', { class: 'card list mf-list' }, ...l.slice(0, 300).map((f) => h('button', { class: 'row', type: 'button', onclick: () => openFood(f, rerender) },
-        h('span', { class: 't' }, h('b', {}, f.n, isFav(f.id) ? h('span', { class: 'fav-mark', 'aria-label': 'Favorit' }, ' ★') : null),
+        h('span', { class: 't' }, h('b', {}, f.n, isFav(f.id) ? h('span', { class: 'fav-mark', 'aria-label': 'Favorit' }, ' ', icon('star', { size: 14, cls: 'inl' })) : null),
           h('small', {}, h('span', { class: 'mf-src' }, srcOf(f)), meta(f))),
         icon('chevron', { size: 18 }))))
       : h('p', { class: 'muted center mf-empty' }, query ? `Nichts gefunden für „${query}“.` : filter === 'recipe' ? 'Noch keine eigenen Rezepte.' : 'Hier erscheinen eigene, gescannte und gemerkte Lebensmittel.'));

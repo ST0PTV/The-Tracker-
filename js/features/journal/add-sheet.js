@@ -30,7 +30,7 @@ const TAG = { off: 'Barcode', custom: 'Eigenes' };
 function foodRow(food, onPick) {
   return h('button', { class: 'row', type: 'button', onclick: () => onPick(food) },
     h('span', { class: 't' },
-      h('b', {}, isFav(food.id) ? h('span', { class: 'fav-mark', 'aria-label': 'Favorit' }, '★ ') : null, food.n, TAG[food.src] ? h('span', { class: 'tag' }, TAG[food.src]) : null),
+      h('b', {}, isFav(food.id) ? h('span', { class: 'fav-mark', 'aria-label': 'Favorit' }, icon('star', { size: 14, cls: 'inl' }), ' ') : null, food.n, TAG[food.src] ? h('span', { class: 'tag' }, TAG[food.src]) : null),
       h('small', {}, `${food.brand ? food.brand + ' · ' : ''}${fmt(food.k)} kcal / 100 ${unitOf(food)}`)),
     icon('chevron', { size: 18 }));
 }

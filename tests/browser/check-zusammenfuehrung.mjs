@@ -121,7 +121,8 @@ await go('/rezepte', 800);
 await p.waitForSelector('#view a[href*="rezept?id"]', { timeout: 15000 });
 await p.locator('#view a[href*="rezept?id"]').first().click(); await settle(p, 600);
 const rp = await text();
-ok(/Mineralstoffe und Vitamine/.test(rp) && /★ Eisen/.test(rp), 'Rezeptseite: Mikronährstoffe mit ★ beim eigenen Mangel');
+const mineEisen = await p.locator('.rp-nrow.mine', { hasText: 'Eisen' }).locator('svg.icon').count();
+ok(/Mineralstoffe und Vitamine/.test(rp) && mineEisen === 1, 'Rezeptseite: Mikronährstoffe mit Stern-Icon beim eigenen Mangel');
 await p.locator('.rp-micro').scrollIntoViewIfNeeded(); await shot('rezept-mikro');
 
 // ---------- Zyklus ----------
