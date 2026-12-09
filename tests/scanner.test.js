@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MemoryStorage } from './helpers.js';
-import { mapOffProduct, offDiet, offSliceG, fetchProduct, validCode, scannedFoods } from '../js/features/food/off.js';
+import { mapOffProduct, offDiet, offSliceG, fetchProduct, validCode, scannedFoods, trimCache } from '../js/features/food/off.js';
 import { makeCustom, saveCustom, customFoods, removeCustom } from '../js/features/food/custom.js';
 import { parseNutritionText } from '../js/features/food/ocr.js';
 
@@ -99,4 +99,19 @@ test('Nährwerttabelle lesen: Komma, Portionsspalte, nur kJ, Lesefehler', () => 
   // „g“ als 9 gelesen: 24,09 → 24,0 (passt zum Brennwert)
   const misread = parseNutritionText('Brennwert 412 kcal\nFett 24,09\nKohlenhydrate 42,0 g\ndavon Zucker 30,0 g\nEiweiß 6,0 g');
   assert.equal(misread.f, 24);
+});
+
+test('Speicher gescannter Produkte: über der Grenze fliegen die ältesten raus, nicht die EAN-8', () => {
+  const c = {
+    4006381333931: { scannedAt: '2026-01-01T00:00:00Z' }, // ältestes
+    '0012345678905': { scannedAt: '2026-02-01T00:00:00Z' },
+    40111490: { scannedAt: '2026-03-01T00:00:00Z' }, // EAN-8, liegt bei Object.keys vorn
+    96385074: { scannedAt: '2026-04-01T00:00:00Z' } // gerade gespeichert
+  };
+  assert.equal(Object.keys(c)[0], '40111490');
+  trimCache(c, '96385074', 2);
+  assert.deepEqual(Object.keys(c).sort(), ['40111490', '96385074']);
+  const d = { 11111111: {}, 22222222: { scannedAt: '2026-01-01T00:00:00Z' } }; // ohne Zeit = alt; das neue bleibt immer
+  trimCache(d, '11111111', 1);
+  assert.deepEqual(Object.keys(d), ['11111111']);
 });

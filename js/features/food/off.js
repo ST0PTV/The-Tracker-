@@ -76,15 +76,23 @@ export const offCache = () => store.get('offcache');
 /** Schon gescannte Produkte als Liste (für die Suche). */
 export const scannedFoods = () => Object.values(offCache());
 
+// Über CACHE_MAX: die ältesten Produkte (scannedAt) raus, das gerade gespeicherte nie. Nicht nach der Key-Reihenfolge:
+// Reine Ziffern-Keys (EAN-8 wie „40111490“) sortiert JavaScript immer nach vorn, die wären sonst zuerst weg.
+// Ohne scannedAt (aus einer Lebensmittel-Datei) gilt das Produkt als alt.
+export function trimCache(c, keep, max = CACHE_MAX) {
+  const keys = Object.keys(c).filter((k) => k !== keep);
+  const over = keys.length + (keep in c ? 1 : 0) - max;
+  if (over <= 0) return;
+  const at = (k) => (c[k] && typeof c[k].scannedAt === 'string' ? c[k].scannedAt : '');
+  keys.sort((a, b) => at(a).localeCompare(at(b)));
+  for (const k of keys.slice(0, over)) delete c[k];
+}
+
 // scannedAt (UTC, ab 0.2.5): erster Abruf. Der Speicher wirft ab 500 Produkte alte raus; das Ereignis bleibt.
 function remember(food, at = nowISO()) {
   food.scannedAt = food.scannedAt || at;
   logFoodEvent('scan', food.barcode, food.scannedAt);
-  store.update('offcache', (c) => {
-    c[food.barcode] = food;
-    const keys = Object.keys(c);
-    if (keys.length > CACHE_MAX) for (const k of keys.slice(0, keys.length - CACHE_MAX)) delete c[k];
-  });
+  store.update('offcache', (c) => { c[food.barcode] = food; trimCache(c, food.barcode); });
 }
 
 /** 0.5.1: gescanntes Produkt vergessen (Meine Lebensmittel); gibt es zurück (für „Rückgängig“). */
@@ -97,11 +105,7 @@ export function removeScanned(code) {
 /** 0.5.1: Produkt aus einer Lebensmittel-Datei oder „Rückgängig“ übernehmen (ohne Scan-Ereignis). */
 export function addScanned(food) {
   if (!validCode(food?.barcode)) return false;
-  store.update('offcache', (c) => {
-    c[food.barcode] = food;
-    const keys = Object.keys(c);
-    if (keys.length > CACHE_MAX) for (const k of keys.slice(0, keys.length - CACHE_MAX)) delete c[k];
-  });
+  store.update('offcache', (c) => { c[food.barcode] = food; trimCache(c, food.barcode); });
   if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('tt-foods'));
   return true;
 }

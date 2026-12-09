@@ -37,14 +37,23 @@ const SKIP = (k) => k === 'lock' || k === 'schema' || k.startsWith('broken_');
 const KEY_RE = /^[a-z][a-z0-9_]{0,63}$/;
 const allowed = () => new Set([...store.keys(), ...LAZY_KEYS].filter((k) => !SKIP(k)));
 
-/** Inhalt der Sicherung: { app, schemaVersion, format, version, exportedAt, data: { key: Wert } }. */
-export function buildBackup(now = new Date()) {
+// Mit der Schein-PIN entsperrt: Die Sicherung zeigt nur den Schein-Bestand des Zyklus als echte Tage.
+// Sonst läge der echte Zyklus in der Datei, obwohl die App ihn mit der Schein-PIN nicht zeigt.
+function decoyCycle(z) {
+  if (!z || typeof z !== 'object' || Array.isArray(z)) return z;
+  const days = z.decoyDays && typeof z.decoyDays === 'object' && !Array.isArray(z.decoyDays) ? z.decoyDays : {};
+  return { ...z, days, decoyDays: {} };
+}
+
+/** Inhalt der Sicherung: { app, schemaVersion, format, version, exportedAt, data: { key: Wert } }. decoy: mit Schein-PIN entsperrt. */
+export function buildBackup(now = new Date(), { decoy = false } = {}) {
   const ok = allowed();
   const data = {};
   for (const [k, raw] of Object.entries(store.ownRaw(SKIP))) {
     if (!ok.has(k)) continue;
     try { data[k] = JSON.parse(raw); } catch { /* beschädigt: weglassen */ }
   }
+  if (decoy && 'zyklus' in data) data.zyklus = decoyCycle(data.zyklus);
   return { app: APP_ID, schemaVersion: SCHEMA_VERSION, format: FORMAT, version: VERSION, exportedAt: now.toISOString(), data };
 }
 

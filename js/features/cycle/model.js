@@ -337,11 +337,13 @@ export function reportText(a, days, today, { method, flagList = [] } = {}) {
 }
 
 // ---------- Import ----------
+export const IMPORT_MAX_BYTES = 2 * 1024 * 1024;
+
 /** Daten aus Kalenderdatei (.ics) oder Text (eine Zeile pro Periode; „03.09.2026“, „2026-09-03“, „3/9/2026“, Spannen). */
 export function parseDates(text) {
   const out = new Set();
   const ymd = (y, m, d) => { const dt = new Date(+y, +m - 1, +d, 12); return dt.getFullYear() === +y && dt.getMonth() === +m - 1 && dt.getDate() === +d ? keyOf(dt) : null; };
-  const src = String(text || '');
+  const src = String(text || '').slice(0, IMPORT_MAX_BYTES); // auch eingefügter Text
   if (/BEGIN:VEVENT/.test(src)) {
     const unfolded = src.replace(/\r?\n[ \t]/g, '');
     for (const ev of unfolded.split('BEGIN:VEVENT').slice(1)) {

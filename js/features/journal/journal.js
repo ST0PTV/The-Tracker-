@@ -79,7 +79,8 @@ export function makeEntry(food, grams, meal, more = {}) {
 
 // ---------- Zugriff ----------
 
-export const entriesOf = (iso) => store.get('days')[iso] || [];
+// Lesen über den Cache (store.peek): Liste und Einträge sind Kopien, damit niemand den geteilten Wert ändert.
+export const entriesOf = (iso) => { const list = store.peek('days')[iso]; return Array.isArray(list) ? list.map((e) => ({ ...e })) : []; };
 export const dayTotals = (iso) => sumEntries(entriesOf(iso));
 export const prefs = () => store.get('journal_prefs');
 export const setPrefs = (patch) => { store.update('journal_prefs', (p) => Object.assign(p, patch)); changed(); };
@@ -202,7 +203,8 @@ export function copyEntries(fromIso, toIso, meal = null) {
   const src = entriesOf(fromIso).filter((e) => (!meal || e.meal === meal) && !e.link);
   if (!src.length) return 0;
   const at = nowISO();
-  writeDay(toIso, (list) => list.concat(src.map((e) => ({ ...e, id: uuid(), at }))));
+  // Kopie ist ein echter Eintrag: ohne demo, sonst löscht „Beispieldaten entfernen“ ihn mit.
+  writeDay(toIso, (list) => list.concat(src.map((e) => { const x = { ...e, id: uuid(), at }; delete x.demo; return x; })));
   return src.length;
 }
 
@@ -211,7 +213,7 @@ export function copyEntries(fromIso, toIso, meal = null) {
 // Nährwerten unter einem Namen; höchstens 50, neueste zuerst. Verknüpfte Einträge (Koffein, Alkohol) kommen nicht mit.
 export const SAVED_MAX = 50;
 store.define('meals', []); // [{ id, name, items: [Eintrag ohne id/meal/at/t/link], at }]
-const KEEP_OUT = ['id', 'meal', 'at', 't', 'link'];
+const KEEP_OUT = ['id', 'meal', 'at', 't', 'link', 'demo']; // demo: aus Beispieldaten gespeichert ist trotzdem echt
 const itemOf = (e) => Object.fromEntries(Object.entries(e).filter(([k]) => !KEEP_OUT.includes(k)));
 
 export const savedMeals = () => store.get('meals');
@@ -262,7 +264,7 @@ export function toggleFav(food) {
 
 /** Anzahl der Beispiel-Einträge (demo: true) über alle Tage. */
 export function demoCount() {
-  return Object.values(store.get('days')).reduce((a, list) => a + list.filter((e) => e.demo).length, 0);
+  return Object.values(store.peek('days')).reduce((a, list) => a + (Array.isArray(list) ? list.filter((e) => e.demo).length : 0), 0);
 }
 
 /** Entfernt alle Beispiel-Einträge; echte Einträge bleiben. Gibt die Anzahl zurück. */

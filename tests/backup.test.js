@@ -6,6 +6,7 @@ import * as store from '../js/core/store.js';
 import '../js/core/lock.js';
 import '../js/features/journal/journal.js';
 import '../js/core/profile.js';
+import '../js/features/cycle/cycle.js';
 import { KEYS as TRAINING_KEYS } from '../js/features/training/store.js';
 import { buildBackup, parseBackup, applyBackup, fileName, LAZY_KEYS, MAX_TEXT, APP_ID } from '../js/core/backup.js';
 
@@ -106,4 +107,15 @@ test('store.ownRaw liest nur eigene Keys', () => {
   const raw = store.ownRaw();
   assert.ok(!Object.keys(raw).some((k) => k.startsWith('ct') || k.startsWith('wt')));
   assert.ok('lock' in raw && 'days' in raw);
+});
+
+test('Mit Schein-PIN enthält die Sicherung nur den Schein-Zyklus, nie die echten Tage', () => {
+  fresh({ ...BASE, tt_zyklus: JSON.stringify({ on: true, days: { '2026-11-01': { bleed: 3 } }, decoyDays: { '2026-11-05': { bleed: 2 } } }) });
+  const echt = buildBackup();
+  assert.deepEqual(Object.keys(echt.data.zyklus.days), ['2026-11-01']);
+  const schein = buildBackup(new Date(), { decoy: true });
+  assert.deepEqual(schein.data.zyklus.days, { '2026-11-05': { bleed: 2 } });
+  assert.deepEqual(schein.data.zyklus.decoyDays, {});
+  assert.equal(JSON.stringify(schein).includes('2026-11-01"'), true); // Tagebuch bleibt
+  assert.equal(JSON.stringify(schein.data.zyklus).includes('2026-11-01'), false);
 });
