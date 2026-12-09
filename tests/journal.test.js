@@ -116,3 +116,14 @@ test('Kopien aus Beispieldaten sind echt: „Beispieldaten entfernen“ lässt s
   assert.equal(entriesOf('2026-11-02').length, 1);
   assert.equal(entriesOf('2026-11-03').length, 1);
 });
+
+test('entriesOf liefert Kopien: Ändern des Ergebnisses ändert den Speicher nicht', () => {
+  fresh();
+  addEntry('2026-11-01', oats, 60, 'breakfast');
+  const list = entriesOf('2026-11-01');
+  list[0].grams = 999; list.push({});
+  assert.equal(entriesOf('2026-11-01').length, 1);
+  assert.equal(entriesOf('2026-11-01')[0].grams, 60);
+  updateEntry('2026-11-01', list[0].id, { grams: 80 });
+  assert.equal(entriesOf('2026-11-01')[0].grams, 80, 'nach dem Schreiben sofort der neue Stand');
+});

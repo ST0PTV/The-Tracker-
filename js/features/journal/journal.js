@@ -79,7 +79,8 @@ export function makeEntry(food, grams, meal, more = {}) {
 
 // ---------- Zugriff ----------
 
-export const entriesOf = (iso) => store.get('days')[iso] || [];
+// Lesen über den Cache (store.peek): Liste und Einträge sind Kopien, damit niemand den geteilten Wert ändert.
+export const entriesOf = (iso) => { const list = store.peek('days')[iso]; return Array.isArray(list) ? list.map((e) => ({ ...e })) : []; };
 export const dayTotals = (iso) => sumEntries(entriesOf(iso));
 export const prefs = () => store.get('journal_prefs');
 export const setPrefs = (patch) => { store.update('journal_prefs', (p) => Object.assign(p, patch)); changed(); };
@@ -263,7 +264,7 @@ export function toggleFav(food) {
 
 /** Anzahl der Beispiel-Einträge (demo: true) über alle Tage. */
 export function demoCount() {
-  return Object.values(store.get('days')).reduce((a, list) => a + list.filter((e) => e.demo).length, 0);
+  return Object.values(store.peek('days')).reduce((a, list) => a + (Array.isArray(list) ? list.filter((e) => e.demo).length : 0), 0);
 }
 
 /** Entfernt alle Beispiel-Einträge; echte Einträge bleiben. Gibt die Anzahl zurück. */
