@@ -99,6 +99,12 @@ export function parseBackup(text) {
     if (!sameShape(v, fallback)) return { ok: false, error: `Der Bereich „${k}“ hat eine falsche Form.` };
     data[k] = v;
   }
+  // Tagebuch: jeder Tag ist eine Liste von Einträgen (sonst bricht die Anzeige nach dem Import).
+  if (data.days) {
+    for (const [d, list] of Object.entries(data.days)) {
+      if (!Array.isArray(list) || list.some((e) => !e || typeof e !== 'object' || Array.isArray(e))) return { ok: false, error: `Der Tag „${d.slice(0, 20)}“ im Tagebuch hat eine falsche Form.` };
+    }
+  }
   if (Array.isArray(data.training_sessions) || Array.isArray(data.training_plans)) {
     for (const k of ['training_exercises', 'training_groups', 'training_plans', 'training_sessions', 'training_routines']) {
       const list = data[k] || [];

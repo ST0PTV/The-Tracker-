@@ -66,6 +66,8 @@ test('Import prüft alles, bevor etwas geändert wird', () => {
   assert.match(bad({ data: { ...good.data, lock: { pin: 'x' } } }).error, /Unbekannter Bereich/, 'PIN kann nicht importiert werden');
   assert.match(bad({ data: { __proto__x: 1 } }).error, /Unbekannter Bereich/);
   assert.match(bad({ data: { ...good.data, days: [] } }).error, /falsche Form/);
+  assert.match(bad({ data: { ...good.data, days: { '2026-11-01': 'Text' } } }).error, /Tag „2026-11-01“/);
+  assert.match(bad({ data: { ...good.data, days: { '2026-11-01': [null] } } }).error, /Tag „2026-11-01“/);
   assert.match(bad({ data: { ...good.data, weight: { a: 'x'.repeat(MAX_TEXT + 1) } } }).error, /länger als/);
   assert.match(bad({ data: { ...good.data, training_sessions: [{ id: 'a' }, { id: 'a' }] } }).error, /doppelt/);
   assert.match(parseBackup('x'.repeat(20 * 1024 * 1024 + 1)).error, /20 MB/);
