@@ -102,3 +102,28 @@ test('Gespeicherte Mahlzeiten (0.5.0): speichern ohne Verknüpfte, eintragen als
   assert.equal(savedMeals().length, SAVED_MAX - 1);
   assert.equal(localStorage.getItem('ct.v1'), '{"fremd":1}');
 });
+
+test('Kopien aus Beispieldaten sind echt: „Beispieldaten entfernen“ lässt sie stehen', async () => {
+  fresh();
+  const { loadDemo, removeDemo, saveMeal, addSavedMeal } = await import('../js/features/journal/journal.js');
+  loadDemo({ '2026-11-01': [makeEntry(oats, 60, 'breakfast')] });
+  assert.equal(copyEntries('2026-11-01', '2026-11-02'), 1);
+  const m = saveMeal('2026-11-01', 'breakfast', 'Aus Beispiel');
+  assert.ok(m.items.every((x) => !('demo' in x)));
+  addSavedMeal('2026-11-03', m.id, 'lunch');
+  assert.equal(removeDemo(), 1);
+  assert.equal(entriesOf('2026-11-01').length, 0);
+  assert.equal(entriesOf('2026-11-02').length, 1);
+  assert.equal(entriesOf('2026-11-03').length, 1);
+});
+
+test('entriesOf liefert Kopien: Ändern des Ergebnisses ändert den Speicher nicht', () => {
+  fresh();
+  addEntry('2026-11-01', oats, 60, 'breakfast');
+  const list = entriesOf('2026-11-01');
+  list[0].grams = 999; list.push({});
+  assert.equal(entriesOf('2026-11-01').length, 1);
+  assert.equal(entriesOf('2026-11-01')[0].grams, 60);
+  updateEntry('2026-11-01', list[0].id, { grams: 80 });
+  assert.equal(entriesOf('2026-11-01')[0].grams, 80, 'nach dem Schreiben sofort der neue Stand');
+});

@@ -7,6 +7,7 @@ import * as store from '../../core/store.js';
 import { backLink, sec, list, note, row, actionRow } from '../../core/setui.js';
 import { shareOrDownload } from '../../core/file-share.js';
 import { buildBackup, parseBackup, applyBackup, fileName, MAX_BYTES } from '../../core/backup.js';
+import { isDecoy } from '../../core/lock.js';
 
 store.define('backupmeta', { last: null });
 
@@ -28,7 +29,7 @@ const standalone = () => (typeof window !== 'undefined') && ((window.matchMedia 
 
 async function exportNow(rerender) {
   if (store.inSandbox()) { toast('Während des Probetrainings geht das nicht.', { error: true }); return; }
-  const text = JSON.stringify(buildBackup());
+  const text = JSON.stringify(buildBackup(new Date(), { decoy: isDecoy() })); // Schein-PIN: echter Zyklus bleibt draußen
   const name = fileName();
   if (await shareOrDownload(text, name, 'The Tracker – Backup') === 'aborted') return; // abgebrochen: nichts vermerken
   store.update('backupmeta', (m) => { m.last = new Date().toISOString(); });

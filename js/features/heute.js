@@ -175,7 +175,7 @@ export function heuteView(rerender) {
   };
   return h('div', {},
     dayNav(iso, today, rerender),
-    welcomeCard(Object.keys(store.get('days')).length > 0, rerender),
+    welcomeCard(Object.keys(store.peek('days')).length > 0, rerender),
     reviewCard(iso, today, rerender),
     closingCard(iso, today),
     dayCard(iso, today),

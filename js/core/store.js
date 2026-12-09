@@ -88,12 +88,19 @@ export function onWriteResult(fn) {
   return () => writeListeners.delete(fn);
 }
 
+// Daten aus einer neueren Version (Schema höher als SCHEMA_VERSION): nur lesen, nichts schreiben, damit eine alte
+// App-Version (z. B. noch aus dem Cache) neuere Daten nicht in altem Format überschreibt. Bis zum Neuladen.
+let readOnly = false;
+export const isReadOnly = () => readOnly;
+
 function write(key, value) {
-  let ok = true;
-  try {
-    storage().setItem(PREFIX + key, JSON.stringify(value));
-  } catch {
-    ok = false; // z. B. Speicher voll oder privater Modus
+  let ok = !readOnly;
+  if (ok) {
+    try {
+      storage().setItem(PREFIX + key, JSON.stringify(value));
+    } catch {
+      ok = false; // z. B. Speicher voll oder privater Modus
+    }
   }
   for (const fn of writeListeners) { try { fn(ok, key); } catch { /* Beobachter darf das Speichern nicht stören */ } }
   return ok;
@@ -106,6 +113,7 @@ function known(key) {
 // Beim App-Start: neue Installation markieren. Migrationen kommen, sobald sich das Schema ändert.
 export function init() {
   const stored = read('schema', null);
+  readOnly = typeof stored === 'number' && stored > SCHEMA_VERSION;
   if (stored === null) write('schema', SCHEMA_VERSION);
   return { ok: stored === null || stored === SCHEMA_VERSION, schema: stored ?? SCHEMA_VERSION };
 }
@@ -116,6 +124,23 @@ export function get(key) {
   const value = read(key, fallback);
   // Objekte mit Standardwerten auffüllen, damit neue Felder ohne Migration einen Wert haben.
   if (fallback && typeof fallback === 'object' && !Array.isArray(fallback)) return { ...clone(fallback), ...value };
+  return value;
+}
+
+// 0.5.5: Lese-Cache für große Bereiche (Tagebuch). get() parst bei jedem Aufruf neu; bei 2 Jahren Tagebuch (~2 MB)
+// brauchte die 90-Tage-Analyse so über 1 s. peek() parst nur, wenn sich der Rohtext geändert hat (auch durch einen
+// anderen Tab, die Sandbox oder ein Backup) – der Vergleich des Rohtexts ist viel billiger als JSON.parse.
+// Der Wert ist geteilt: NUR LESEN. Wer ändern will, nimmt get() oder update().
+const peekCache = new Map(); // key → { src, raw, value }
+export function peek(key) {
+  known(key);
+  const src = storage();
+  let raw;
+  try { raw = src.getItem(PREFIX + key); } catch { return get(key); }
+  const hit = peekCache.get(key);
+  if (hit && hit.src === src && hit.raw === raw) return hit.value;
+  const value = get(key);
+  peekCache.set(key, { src, raw, value });
   return value;
 }
 
@@ -203,7 +228,10 @@ export function replaceOwn(values, keep = () => false) {
 
 // Löscht alle eigenen Daten (alle Keys mit Präfix tt_, auch von Bereichen, die noch nicht geladen sind, z. B. Training).
 // Fremde Keys derselben Origin bleiben. Für „PIN vergessen“.
+// Läuft gerade das Probetraining (Sandbox), endet es vorher: Gelöscht werden immer die echten Daten, sonst
+// meldete die App „gelöscht“, und nach dem Neuladen wären Daten und PIN wieder da.
 export function wipeAll() {
+  sandbox = null;
   const ls = storage();
   const own = [];
   for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (k && k.startsWith(PREFIX)) own.push(k); }

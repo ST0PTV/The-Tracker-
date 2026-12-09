@@ -65,7 +65,7 @@ document.addEventListener('tt-lock', () => { if (isLocked()) closeAllSheets(); r
 const idle = globalThis.requestIdleCallback || ((fn) => setTimeout(fn, 800));
 idle(() => loadFoods());
 
-if (!boot.ok) toast('Gespeicherte Daten stammen aus einer neueren Version. Bitte App neu laden.', { error: true });
+if (!boot.ok) toast('Gespeicherte Daten stammen aus einer neueren Version. Bis zum Neuladen wird nichts gespeichert.', { error: true });
 
 if ('serviceWorker' in navigator) {
   // 0.5.4 (aus QRate/js/app.js, MIT, ST0PTV): Übernimmt eine neue Version, einmal neu laden, damit Seite, Skripte und

@@ -38,6 +38,9 @@ export function cycleSettingsView(rerender) {
   file.addEventListener('change', () => {
     const f = file.files && file.files[0];
     if (!f) return;
+    file.value = ''; // dieselbe Datei lässt sich erneut wählen
+    // Gehärteter Import (Platform Conventions §11): Kalender- und Textdateien mit Periodendaten sind klein.
+    if (f.size > M.IMPORT_MAX_BYTES) { toast('Die Datei ist größer als 2 MB.', { error: true }); return; }
     const r = new FileReader();
     r.onload = () => {
       const keys = M.parseDates(String(r.result || ''));
