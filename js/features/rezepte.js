@@ -84,7 +84,7 @@ function haveBox(rerender) {
     h('p', { class: 'small muted page-note' }, 'Was muss weg oder worauf hast du Lust? Rezepte mit möglichst vielen davon kommen zuerst.'),
     h('div', { class: 'rz-have' }, inp, h('button', { class: 'btn', type: 'button', onclick: add }, 'Dazu')),
     h('datalist', { id: 'rz-foods' }, ...FOODS.filter((x) => x.name !== 'Gewürze').map((x) => h('option', { value: x.name }))),
-    ui.have.length ? h('div', { class: 'chips' }, ...ui.have.map((t) => h('button', { class: 'chip on', type: 'button', 'aria-label': `${t} entfernen`, onclick: () => { ui.have = ui.have.filter((x) => x !== t); rerender(); } }, `${t} ✕`))) : null,
+    ui.have.length ? h('div', { class: 'chips' }, ...ui.have.map((t) => h('button', { class: 'chip on', type: 'button', 'aria-label': `${t} entfernen`, onclick: () => { ui.have = ui.have.filter((x) => x !== t); rerender(); } }, t, icon('close', { size: 14, cls: 'inl chip-x' })))) : null,
     ui.have.length
       ? (res.length ? h('section', { class: 'card list rz-list' }, ...res.slice(0, 30).map((x) => recipeRow(x.recipe, { extra: `${ui.have.length > 1 ? `${x.hit.length} von ${ui.have.length}: ` : 'mit '}${x.hit.join(', ')}` })))
         : h('section', { class: 'card' }, h('p', { class: 'small muted' }, 'Dazu gibt es kein passendes Rezept. Versuch ein anderes Lebensmittel.')))

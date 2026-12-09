@@ -180,7 +180,7 @@ export function dayView(rerender) {
       h('div', { class: 'chips' }, ...meds.map((o) => chip((e.meds || []).includes(o), o, () => multi('meds', o)))),
       h('div', { class: 'rz-have' }, medIn, h('button', { class: 'btn', type: 'button', onclick: addOwnMed }, 'Dazu')),
       c.medList.length ? h('details', { class: 'small muted' }, h('summary', {}, 'Eigene Einträge verwalten'),
-        h('div', { class: 'chips' }, ...c.medList.map((m) => h('button', { class: 'chip', type: 'button', 'aria-label': `${m} aus der Auswahl nehmen`, onclick: () => { removeMed(m); rerender(); } }, `${m} ✕`))),
+        h('div', { class: 'chips' }, ...c.medList.map((m) => h('button', { class: 'chip', type: 'button', 'aria-label': `${m} aus der Auswahl nehmen`, onclick: () => { removeMed(m); rerender(); } }, m, icon('close', { size: 14, cls: 'inl chip-x' })))),
         h('p', {}, 'Nimmt den Namen nur aus der Auswahl. Alte Einträge bleiben.')) : null) : null,
     group('tests'),
     tr.mood ? multiCard('mood', 'Stimmung', MOOD) : null,

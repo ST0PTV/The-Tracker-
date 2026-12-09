@@ -10,7 +10,7 @@ export const PROGRESS_INFO = {
   short: [
     'Max-Kraft (Schätzung): geschätztes Gewicht für 1 Wiederholung – kein Messwert.',
     'Berechnet aus deinem besten Satz mit 1–10 Wiederholungen.',
-    'Pfeil ↑ ↓ = Trend; → heißt unter ±5 %, also nicht von der Tagesform zu trennen. Verlässlicher ist der gemessene beste Satz.'
+    'Pfeil hoch oder runter = Trend; waagerecht = unter ±5 %, also nicht von der Tagesform zu trennen. Verlässlicher ist der beste Satz.'
   ],
   summary: [
     'Gemessen: der beste Satz (Gewicht × Wiederholungen) – ein echter Messwert, keine Formel.',

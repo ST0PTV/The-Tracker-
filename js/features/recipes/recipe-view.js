@@ -48,7 +48,7 @@ function nutrientCard(r) {
 }
 
 // 0.5.0: Mineralstoffe und Vitamine pro Portion gegen den DGE-Referenzwert (nach app.js im Rezeptbuch, JuliaKelp, MIT).
-// ★ = eigener eingetragener Mangel. Fehlt der BLS-Wert einer Zutat, heißt der Wert „unvollständig“ (zählt nicht als 0).
+// Stern-Icon = eigener eingetragener Mangel. Fehlt der BLS-Wert einer Zutat, heißt der Wert „unvollständig“ (zählt nicht als 0).
 function microCard(r) {
   const n = recipeNutrients(r);
   const mine = new Set(deficits());
@@ -59,11 +59,11 @@ function microCard(r) {
     ...ids.map((id) => {
       const v = n[id] || 0, ref = refOf(id), miss = n['miss_' + id] > 0;
       return h('div', { class: `rp-nrow${mine.has(id) ? ' mine' : ''}` },
-        h('span', {}, `${mine.has(id) ? '★ ' : ''}${DGE[id].name}`), h('b', {}, `${r1(v)} ${DGE[id].unit}`),
+        h('span', {}, mine.has(id) ? icon('star', { size: 13, cls: 'inl mine' }) : null, mine.has(id) ? ' ' : null, DGE[id].name), h('b', {}, `${r1(v)} ${DGE[id].unit}`),
         h('span', { class: 'rp-bar' }, h('i', { style: `width:${Math.min(100, (v / ref) * 100)}%` })),
         h('small', {}, miss ? 'unvollständig' : `${Math.round((v / ref) * 100)} %`));
     }),
-    h('p', { class: 'small muted' }, `Prozent vom DGE-Referenzwert pro Tag für dich.${mine.size ? ' ★ = dein eingetragener Mangel.' : ''} „unvollständig“: Für mindestens eine Zutat nennt der BLS keinen Wert. Schätzung.`));
+    h('p', { class: 'small muted' }, `Prozent vom DGE-Referenzwert pro Tag für dich.${mine.size ? ' Stern = dein eingetragener Mangel.' : ''} „unvollständig“: Für mindestens eine Zutat nennt der BLS keinen Wert. Schätzung.`));
 }
 
 function rejectSheet(r, rerender) {

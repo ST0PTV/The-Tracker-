@@ -198,6 +198,12 @@
   --lv2: color-mix(in srgb, var(--accent) 60%, var(--fig-rest));
   --lv3: var(--accent);
   --accent-2: var(--accent);
+  /* Design-System-Abgleich: feste Farben als Tokens (Schalterknopf, Abdunklung, Schrift auf Farbflächen) */
+  --knob: #FFFFFF;
+  --scrim: rgba(0, 0, 0, 0.5);
+  --scrim-strong: rgba(0, 0, 0, 0.62);
+  --on-color: var(--surface); /* Schrift/Icon auf einer Tracker- oder Signalfarbe */
+  --on-warn: #111315;
   --bg-0: var(--bg);
   --bg-1: var(--surface);
   --glass: var(--surface);
@@ -212,6 +218,9 @@
   --m-o: color-mix(in srgb, var(--accent) 16%, var(--surface));
   --ring-track: var(--surface-2);
 }
+:root[data-theme="light"] { --on-warn: #FFFFFF; } /* weiß auf #B25000 ≥ 4,5:1, fast schwarz nur ≈ 3,7:1 */
+/* Glas: Karten sind durchscheinend, Schrift auf Farbflächen braucht den deckenden Sheet-Grund */
+:root[data-palette="glas"] { --on-color: var(--sheet-bg); }
 /* Im Sheet liegt alles eine Ebene höher (dunkel: Karten heller als der Sheet-Grund) */
 .sheet { --surface: var(--sheet-surface); --surface-2: var(--sheet-surface-2); }
 
@@ -339,7 +348,7 @@ input[type="time"].input, input[type="date"].input { display: flex; align-items:
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04); }
 
 body.sheet-open { overflow: hidden; }
-.sheet-overlay { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, 0.5); }
+.sheet-overlay { position: fixed; inset: 0; z-index: 30; background: var(--scrim); }
 .sheet { position: fixed; z-index: 31; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 640px; max-height: 88vh;
   display: flex; flex-direction: column; border-radius: 26px 26px 0 0; background: var(--sheet-bg);
   transform: translateY(100%); transition: transform 0.22s ease-out; padding-bottom: var(--safe-bottom); }
@@ -441,6 +450,11 @@ a.btn { text-decoration: none; }
 .search-input::placeholder { color: var(--faint); }
 .results .card.list { margin-bottom: 12px; }
 .fav-mark { color: var(--warn); }
+/* Kleine Icons im Text (statt Zeichen wie Stern, Haken, Kreuz) */
+.icon.inl { display: inline-block; vertical-align: -0.12em; }
+.fav-mark .icon, .rp-nrow .icon.mine { fill: currentColor; }
+.chip .chip-x { margin-left: 6px; stroke-width: 2.2; }
+.link .link-chev { margin-left: 3px; stroke-width: 2.2; }
 
 /* Mengen-Dialog */
 .amount-top { display: flex; align-items: flex-start; gap: 12px; justify-content: space-between; margin-bottom: 8px; }
@@ -590,7 +604,7 @@ b.warn, .tk-stats b.warn { color: var(--warn); }
 .switch { position: relative; width: 51px; height: 31px; flex: none; }
 .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 1; }
 .switch .slider { position: absolute; inset: 0; border-radius: 999px; background: var(--fill); transition: background 0.2s; }
-.switch .slider::after { content: ''; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff;
+.switch .slider::after { content: ''; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: var(--knob);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25); transition: transform 0.2s; }
 .switch input:checked + .slider { background: var(--accent); }
 .switch input:checked + .slider::after { transform: translateX(20px); background: var(--on-accent); }
@@ -640,7 +654,7 @@ input[type="time"].input::-webkit-datetime-edit, input[type="date"].input::-webk
 .trk .trk-lbl { font-size: 15px; color: var(--muted); }
 .trk .trk-big { font-size: 40px; font-weight: 300; letter-spacing: -0.02em; line-height: 1.1; color: var(--c); font-variant-numeric: tabular-nums; }
 .trk .trk-big small { font-size: 16px; color: var(--muted); font-weight: 400; margin-left: 3px; letter-spacing: 0; }
-.trk-plus { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: var(--c); color: var(--surface); display: grid; place-items: center; cursor: pointer;
+.trk-plus { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: var(--c); color: var(--on-color); display: grid; place-items: center; cursor: pointer;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--c) 35%, transparent); -webkit-tap-highlight-color: transparent; }
 .trk-plus .icon { stroke-width: 2.2; }
 .trk .trk-div { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; }
@@ -751,7 +765,7 @@ a.cfg-row, .cfg-action, .cfg-open { cursor: pointer; }
 /* 31 px sichtbar, 44 px Trefferfläche: Innenabstand oben/unten, Hintergrund nur im Inhalt */
 .cfg-sw { appearance: none; -webkit-appearance: none; flex: none; position: relative; box-sizing: content-box; width: 51px; height: 31px; margin: -6.5px 0; padding: 6.5px 0;
   border-radius: 999px; background: var(--fill); background-clip: content-box; cursor: pointer; transition: background 0.2s; }
-.cfg-sw::after { content: ''; position: absolute; top: 8.5px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #FFFFFF;
+.cfg-sw::after { content: ''; position: absolute; top: 8.5px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: var(--knob);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25); transition: transform 0.2s; }
 .cfg-sw:checked { background: var(--accent); }
 .cfg-sw:checked::after { transform: translateX(20px); background: var(--on-accent); }
@@ -821,8 +835,8 @@ button.cfg-edit[aria-pressed="true"] { font-weight: 600; }
 .range::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: linear-gradient(to right, var(--accent) var(--fill-pct, 0%), var(--fill) var(--fill-pct, 0%)); }
 .range::-moz-range-track { height: 6px; border-radius: 999px; background: var(--fill); }
 .range::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--accent); }
-.range::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -12px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.35), 0 0 0 .5px rgba(0,0,0,.12); }
-.range::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.range::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -12px; border-radius: 50%; background: var(--knob); border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.35), 0 0 0 .5px rgba(0,0,0,.12); }
+.range::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: var(--knob); border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
 .range:focus-visible { outline: none; }
 .range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--accent); }
 .pal-marks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 4px; }
@@ -1330,7 +1344,7 @@ body:not(.tt-train) :is(.info-btn, .icon-btn.sm, .trk.on .trk-plus, .cy-top .lin
 /* 0.5.0: Einführung – Spotlight und Probetraining (aus Workout-Tracker 3.14, Klassen tour-…) */
 .tour-root { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
 .tour-root[hidden] { display: none; }
-.tour-dim { position: fixed; background: rgba(0, 0, 0, 0.62); pointer-events: auto; }
+.tour-dim { position: fixed; background: var(--scrim-strong); pointer-events: auto; }
 .tour-hole .tour-dim { background: transparent; }
 .tour-ring { position: fixed; border-radius: 16px; box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent); pointer-events: none; }
 .tour-hole .tour-ring { box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent), 0 0 0 200vmax rgba(0, 0, 0, 0.62); }

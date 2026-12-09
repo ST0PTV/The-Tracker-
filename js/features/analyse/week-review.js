@@ -2,6 +2,7 @@
 // Vorwoche, bis „Gelesen“. Nach der Wochenkarte in insights.js des Calorie-Trackers (ST0PTV, MIT).
 // Neutral: kein Lob, keine Farben für gut/schlecht; Mittelwerte nur über Tage mit Essens-Einträgen (wie die Analyse).
 import { h } from '../../core/util.js';
+import { icon } from '../../core/icons.js';
 import * as store from '../../core/store.js';
 import { fmt, isoDate, addDays } from '../../core/format.js';
 import { dayRow, weights, enabled } from './data.js';
@@ -71,6 +72,6 @@ export function reviewCard(iso, today, rerender) {
       h('h2', {}, `Letzte Woche · ${short(start)}–${short(end)}`)),
     h('div', { class: 'rv-tiles' }, ...tiles),
     h('div', { class: 'rv-foot' },
-      h('a', { class: 'link', href: '#/analyse' }, 'Zur Analyse ›'),
+      h('a', { class: 'link', href: '#/analyse' }, 'Zur Analyse', icon('chevron', { size: 13, cls: 'inl link-chev' })),
       h('button', { class: 'btn small-btn', type: 'button', onclick: () => { markRead(today); rerender(); } }, 'Gelesen')));
 }

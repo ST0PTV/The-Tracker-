@@ -105,7 +105,7 @@ export function prefsView(rerender) {
     pageHead('Ernährung & Rezepte', 'Ernährungsform, Allergene, Geschmack, Mahlzeiten und Portionen für die Rezeptvorschläge.'),
     sec('Ernährung'), ...dietCards(rerender),
     sec('Geschmack'),
-    list(linkRow({ title: 'Lieblingsessen und No-Gos', badge: ['food', 'heart'], value: likes || nos ? `${likes} ♥ · ${nos} ✕` : 'neutral', href: '#/ich/geschmack' })),
+    list(linkRow({ title: 'Lieblingsessen und No-Gos', badge: ['food', 'heart'], value: likes || nos ? `${likes} mag ich · ${nos} No-Go${nos === 1 ? '' : 's'}` : 'neutral', href: '#/ich/geschmack' })),
     sec('Mahlzeiten'), ...mealCards(rerender),
     sec('Ärztlich festgestellter Mangel'), ...deficitCards(rerender));
 }
