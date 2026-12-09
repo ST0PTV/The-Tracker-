@@ -202,7 +202,8 @@ export function copyEntries(fromIso, toIso, meal = null) {
   const src = entriesOf(fromIso).filter((e) => (!meal || e.meal === meal) && !e.link);
   if (!src.length) return 0;
   const at = nowISO();
-  writeDay(toIso, (list) => list.concat(src.map((e) => ({ ...e, id: uuid(), at }))));
+  // Kopie ist ein echter Eintrag: ohne demo, sonst löscht „Beispieldaten entfernen“ ihn mit.
+  writeDay(toIso, (list) => list.concat(src.map((e) => { const x = { ...e, id: uuid(), at }; delete x.demo; return x; })));
   return src.length;
 }
 
@@ -211,7 +212,7 @@ export function copyEntries(fromIso, toIso, meal = null) {
 // Nährwerten unter einem Namen; höchstens 50, neueste zuerst. Verknüpfte Einträge (Koffein, Alkohol) kommen nicht mit.
 export const SAVED_MAX = 50;
 store.define('meals', []); // [{ id, name, items: [Eintrag ohne id/meal/at/t/link], at }]
-const KEEP_OUT = ['id', 'meal', 'at', 't', 'link'];
+const KEEP_OUT = ['id', 'meal', 'at', 't', 'link', 'demo']; // demo: aus Beispieldaten gespeichert ist trotzdem echt
 const itemOf = (e) => Object.fromEntries(Object.entries(e).filter(([k]) => !KEEP_OUT.includes(k)));
 
 export const savedMeals = () => store.get('meals');
