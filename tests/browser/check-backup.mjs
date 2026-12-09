@@ -39,7 +39,7 @@ ok(/^the-tracker-backup-\d{4}-\d{2}-\d{2}\.json$/.test(dl.suggestedFilename()), 
 const file = join(out, 'backup.json');
 await dl.saveAs(file);
 const bk = JSON.parse(readFileSync(file, 'utf8'));
-ok(bk.app === 'the-tracker' && bk.format === 1 && bk.data.days && bk.data.training_sessions?.length > 0 && bk.data.zyklus, 'Datei: Tagebuch, Training und Zyklus enthalten');
+ok(bk.app === 'the-tracker' && bk.schemaVersion === 1 && bk.format === 1 && /Z$/.test(bk.exportedAt) && bk.data.days && bk.data.training_sessions?.length > 0 && bk.data.zyklus, 'Datei: Tagebuch, Training und Zyklus enthalten');
 ok(!('lock' in bk.data) && !Object.keys(bk.data).some((k) => /^(ct|wt)/.test(k)), 'ohne PIN und ohne fremde Keys');
 await settle(p, 200);
 ok(/heute|\d{2}\.\d{2}\.\d{4}/.test(await p.locator('.cfg-row:has-text("Letzte Sicherung")').innerText()), 'Letzte Sicherung vermerkt');

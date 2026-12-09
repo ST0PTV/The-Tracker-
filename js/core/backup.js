@@ -3,11 +3,29 @@
 // Grenzen und Prüfungen nach dem Vorbild von Workout-Tracker/js/backup.js 3.14 (MIT, ST0PTV): Dateigröße, Länge jedes
 // Textes, nur bekannte Keys, Prüfung vor jeder Änderung, alles oder nichts beim Schreiben.
 // Nicht im Backup: PIN (lock) – sie bleibt auf dem Gerät; beschädigte Reste (broken_…); interne Merker (schema).
+// Kopf nach den Platform & Data Conventions (Regel 8, 2026-12): { app, schemaVersion, exportedAt, data }.
+// Sicherungen bis 0.5.4 tragen statt schemaVersion nur „format“ (gleiche Zählung); sie bleiben lesbar.
+// Neue Sicherungen schreiben „format“ weiter mit, damit ältere App-Stände sie noch einlesen.
 import * as store from './store.js';
 import { VERSION } from './version.js';
 
 export const APP_ID = 'the-tracker';
-export const FORMAT = 1;
+export const SCHEMA_VERSION = store.SCHEMA_VERSION;
+export const FORMAT = SCHEMA_VERSION; // alter Name, nur noch für ältere App-Stände
+
+// Ein Schritt pro Version: MIGRATIONS[n](data) hebt Daten von n auf n+1. Eingabe nicht verändern.
+// Noch leer: Schema 1 ist die erste Fassung.
+export const MIGRATIONS = {};
+
+/** Hebt data von Version from auf SCHEMA_VERSION. → { ok, data } oder { ok: false, error }. */
+export function migrate(data, from) {
+  let out = data;
+  for (let v = from; v < SCHEMA_VERSION; v++) {
+    if (typeof MIGRATIONS[v] !== 'function') return { ok: false, error: `Die Sicherung (Schema ${from}) kann nicht übernommen werden.` };
+    out = MIGRATIONS[v](out);
+  }
+  return { ok: true, data: out };
+}
 export const MAX_BYTES = 20 * 1024 * 1024;
 export const MAX_TEXT = 5000;
 
@@ -27,7 +45,7 @@ function decoyCycle(z) {
   return { ...z, days, decoyDays: {} };
 }
 
-/** Inhalt der Sicherung: { app, format, version, exportedAt, data: { key: Wert } }. decoy: mit Schein-PIN entsperrt. */
+/** Inhalt der Sicherung: { app, schemaVersion, format, version, exportedAt, data: { key: Wert } }. decoy: mit Schein-PIN entsperrt. */
 export function buildBackup(now = new Date(), { decoy = false } = {}) {
   const ok = allowed();
   const data = {};
@@ -36,7 +54,7 @@ export function buildBackup(now = new Date(), { decoy = false } = {}) {
     try { data[k] = JSON.parse(raw); } catch { /* beschädigt: weglassen */ }
   }
   if (decoy && 'zyklus' in data) data.zyklus = decoyCycle(data.zyklus);
-  return { app: APP_ID, format: FORMAT, version: VERSION, exportedAt: now.toISOString(), data };
+  return { app: APP_ID, schemaVersion: SCHEMA_VERSION, format: FORMAT, version: VERSION, exportedAt: now.toISOString(), data };
 }
 
 export const fileName = (now = new Date()) => {
@@ -75,17 +93,26 @@ export function parseBackup(text) {
   try { b = JSON.parse(text); } catch { return { ok: false, error: 'Die Datei ist keine gültige Sicherung (kein JSON).' }; }
   if (!b || typeof b !== 'object' || Array.isArray(b)) return { ok: false, error: 'Die Datei ist keine gültige Sicherung.' };
   if (b.app !== APP_ID) return { ok: false, error: 'Das ist keine Sicherung von The Tracker.' };
-  if (!Number.isInteger(b.format) || b.format < 1) return { ok: false, error: 'Unbekanntes Format der Sicherung.' };
-  if (b.format > FORMAT) return { ok: false, error: 'Die Sicherung stammt aus einer neueren Version. Bitte die App aktualisieren.' };
+  const schema = b.schemaVersion !== undefined ? b.schemaVersion : b.format; // bis 0.5.4 nur „format“
+  if (!Number.isInteger(schema) || schema < 1) return { ok: false, error: 'Unbekanntes Format der Sicherung.' };
+  if (schema > SCHEMA_VERSION) return { ok: false, error: 'Die Sicherung stammt aus einer neueren Version. Bitte die App aktualisieren.' };
   if (!b.data || typeof b.data !== 'object' || Array.isArray(b.data)) return { ok: false, error: 'Die Sicherung enthält keine Daten.' };
   if (tooLong(b)) return { ok: false, error: `Ein Text in der Datei ist länger als ${MAX_TEXT} Zeichen.` };
+  const m = migrate(b.data, schema);
+  if (!m.ok) return { ok: false, error: m.error };
   const ok = allowed();
   const data = {};
-  for (const [k, v] of Object.entries(b.data)) {
+  for (const [k, v] of Object.entries(m.data)) {
     if (!KEY_RE.test(k) || !ok.has(k)) return { ok: false, error: `Unbekannter Bereich in der Sicherung: „${k.slice(0, 40)}“.` };
     const fallback = LAZY_KEYS.includes(k) ? (k === 'training_settings' ? {} : []) : store.defaultOf(k);
     if (!sameShape(v, fallback)) return { ok: false, error: `Der Bereich „${k}“ hat eine falsche Form.` };
     data[k] = v;
+  }
+  // Tagebuch: jeder Tag ist eine Liste von Einträgen (sonst bricht die Anzeige nach dem Import).
+  if (data.days) {
+    for (const [d, list] of Object.entries(data.days)) {
+      if (!Array.isArray(list) || list.some((e) => !e || typeof e !== 'object' || Array.isArray(e))) return { ok: false, error: `Der Tag „${d.slice(0, 20)}“ im Tagebuch hat eine falsche Form.` };
+    }
   }
   if (Array.isArray(data.training_sessions) || Array.isArray(data.training_plans)) {
     for (const k of ['training_exercises', 'training_groups', 'training_plans', 'training_sessions', 'training_routines']) {
@@ -94,7 +121,7 @@ export function parseBackup(text) {
       if (ids.some((id) => typeof id !== 'string' || !id) || new Set(ids).size !== ids.length) return { ok: false, error: `Im Bereich „${k}“ fehlen Kennungen oder sind doppelt.` };
     }
   }
-  return { ok: true, backup: { ...b, data }, summary: summarize(b, data) };
+  return { ok: true, backup: { ...b, schemaVersion: SCHEMA_VERSION, data }, summary: summarize(b, data) };
 }
 
 /** Kurze Übersicht für die Bestätigung. */

@@ -28,7 +28,9 @@ test('Sicherung enthält alle eigenen Daten, aber keine PIN, keine Reste und nic
   fresh(BASE);
   const b = buildBackup(new Date('2026-11-15T10:00:00Z'));
   assert.equal(b.app, APP_ID);
-  assert.equal(b.format, 1);
+  assert.equal(b.schemaVersion, 1);
+  assert.equal(b.format, 1, 'alter Name bleibt für ältere App-Stände');
+  assert.match(b.exportedAt, /^\d{4}-\d\d-\d\dT.*Z$/);
   assert.deepEqual(Object.keys(b.data).sort(), ['days', 'training_plans', 'training_sessions', 'weight']);
   assert.equal(b.data.days['2026-11-01'][0].name, 'Brot');
   assert.equal(fileName(new Date(2026, 10, 5)), 'the-tracker-backup-2026-11-05.json');
@@ -58,11 +60,15 @@ test('Import prüft alles, bevor etwas geändert wird', () => {
   assert.match(parseBackup('').error, /leer/);
   assert.match(parseBackup('{kein json').error, /kein JSON/);
   assert.match(bad({ app: 'workout-tracker' }).error, /keine Sicherung von The Tracker/);
-  assert.match(bad({ format: 2 }).error, /neueren Version/);
+  assert.match(bad({ schemaVersion: 2 }).error, /neueren Version/);
+  assert.match(bad({ schemaVersion: 0 }).error, /Unbekanntes Format/);
+  assert.match(bad({ schemaVersion: undefined, format: undefined }).error, /Unbekanntes Format/);
   assert.match(bad({ data: [] }).error, /keine Daten/);
   assert.match(bad({ data: { ...good.data, lock: { pin: 'x' } } }).error, /Unbekannter Bereich/, 'PIN kann nicht importiert werden');
   assert.match(bad({ data: { __proto__x: 1 } }).error, /Unbekannter Bereich/);
   assert.match(bad({ data: { ...good.data, days: [] } }).error, /falsche Form/);
+  assert.match(bad({ data: { ...good.data, days: { '2026-11-01': 'Text' } } }).error, /Tag „2026-11-01“/);
+  assert.match(bad({ data: { ...good.data, days: { '2026-11-01': [null] } } }).error, /Tag „2026-11-01“/);
   assert.match(bad({ data: { ...good.data, weight: { a: 'x'.repeat(MAX_TEXT + 1) } } }).error, /länger als/);
   assert.match(bad({ data: { ...good.data, training_sessions: [{ id: 'a' }, { id: 'a' }] } }).error, /doppelt/);
   assert.match(parseBackup('x'.repeat(20 * 1024 * 1024 + 1)).error, /20 MB/);
@@ -71,6 +77,16 @@ test('Import prüft alles, bevor etwas geändert wird', () => {
   assert.equal(({}).polluted, undefined);
   assert.equal(proto.ok, false);
   assert.equal(localStorage.getItem('tt_days'), BASE.tt_days, 'nichts geändert');
+});
+
+test('Alte Sicherung (bis 0.5.4, nur „format“) bleibt lesbar', () => {
+  fresh(BASE);
+  const { schemaVersion, ...old } = buildBackup();
+  assert.equal(old.format, 1);
+  const r = parseBackup(JSON.stringify(old));
+  assert.equal(r.ok, true, r.error);
+  assert.equal(r.backup.schemaVersion, 1);
+  assert.match(parseBackup(JSON.stringify({ ...old, format: 2 })).error, /neueren Version/);
 });
 
 test('Speicher voll beim Wiederherstellen: alter Stand bleibt vollständig', () => {
