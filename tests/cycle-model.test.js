@@ -228,3 +228,8 @@ test('0.5.0: Beschwerden und Stimmung – Häufigkeit und Lage zur Periode', () 
   assert.equal(st.list[0].n, 2, 'nach Häufigkeit sortiert');
   assert.deepEqual(M.symptomStats({}, M.analyze({}, today), today).list, []);
 });
+
+test('withField: Bearbeiten macht einen Beispieltag echt (demo fällt weg)', () => {
+  const d = M.withField({ '2026-10-01': { bleed: 3, demo: true } }, '2026-10-01', 'pain', 'Leicht');
+  assert.deepEqual(d['2026-10-01'], { bleed: 3, pain: 'Leicht' });
+});

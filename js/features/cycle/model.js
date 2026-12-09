@@ -78,6 +78,7 @@ export function withField(days, iso, f, v) {
   const e = { ...(out[iso] || {}) };
   if (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length)) delete e[f]; else e[f] = v;
   delete e.imp;
+  delete e.demo; // Bearbeiten macht einen Beispieltag echt (Entscheidung 2026-12-09): „Beispieldaten entfernen“ lässt ihn stehen
   if (Object.keys(e).length) out[iso] = e; else delete out[iso];
   return out;
 }
