@@ -59,6 +59,8 @@
   --radius: 12px;
   --tap: 50px;
   --tap-s: 44px;
+  --field: 44px;  /* Eingabefelder (iOS-Maß, Design-System Regel 9) */
+  --chip: 40px;   /* Chips: etwas größer als iOS, zum schnellen Tippen (Entscheidung 10.12.2026) */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --tabbar-h: 58px;
@@ -334,7 +336,7 @@ button { font: inherit; color: inherit; }
 .row small { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
 .row > .icon { color: var(--faint); flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .link { background: none; border: 0; padding: 4px 0; color: var(--accent); cursor: pointer; font-size: 15px; text-decoration: none; }
-.input { width: 100%; height: var(--tap); border-radius: 12px; padding: 0 14px; font: inherit; font-size: 17px; color: var(--text);
+.input { width: 100%; height: var(--field); border-radius: 12px; padding: 0 14px; font: inherit; font-size: 17px; color: var(--text);
   background: var(--fill); border: 1px solid transparent; outline: none; }
 .input:focus { border-color: var(--accent); }
 .input { min-width: 0; max-width: 100%; box-sizing: border-box; }
@@ -463,7 +465,7 @@ a.btn { text-decoration: none; }
 .form-label > span { display: block; font-size: 13px; color: var(--muted); margin: 0 0 6px 4px; }
 .big-input { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-.chip { min-height: 40px; padding: 0 14px; border-radius: 999px; font-size: 15px; cursor: pointer; border: 0;
+.chip { min-height: var(--chip); padding: 0 14px; border-radius: 999px; font-size: 15px; cursor: pointer; border: 0;
   background: var(--fill); color: var(--text); display: inline-flex; align-items: center; }
 .chip.on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .nutri { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 16px; }
