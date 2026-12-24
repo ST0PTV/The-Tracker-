@@ -44,7 +44,10 @@ const allowed = () => new Set([...store.keys(), ...LAZY_KEYS].filter((k) => !SKI
 function decoyCycle(z) {
   if (!z || typeof z !== 'object' || Array.isArray(z)) return z;
   const days = z.decoyDays && typeof z.decoyDays === 'object' && !Array.isArray(z.decoyDays) ? z.decoyDays : {};
-  return { ...z, days, decoyDays: {} };
+  // Von den Angaben nur, was der Schein-Modus zeigt: Verhütung, Lebensphase, Medikamente usw. bleiben draußen
+  const set = z.decoySet && typeof z.decoySet === 'object' && !Array.isArray(z.decoySet) ? z.decoySet : {};
+  const shared = Object.fromEntries(['on', 'card', 'cal'].filter((k) => k in z).map((k) => [k, z[k]]));
+  return { ...set, ...shared, days, decoyDays: {} };
 }
 
 /** Inhalt der Sicherung: { app, schemaVersion, format, version, exportedAt, data: { key: Wert } }. decoy: mit Schein-PIN entsperrt. */

@@ -67,7 +67,7 @@ const SUB = {
   caffeine: { log: log(shape({ id, min: num, mg: num, n: str, dur: n, ml: n, kcal: n })), foods: map(num) },
   alcohol: { log: log(shape({ id, min: num, ml: num, vol: num, kcal: n, n: str })) },
   supp: { items: list(shape({ id, name: str, kind: s, amount: (v) => num(v) || str(v), unit: str, form: s, mode: str, days: opt(listOf(num)), slot: str, time: s, from: opt(date), anchor: opt(date) })), log: log(str) },
-  zyklus: { days: map(cycleDay, date), decoyDays: map(cycleDay, date), medList: list(str) },
+  zyklus: { days: map(cycleDay, date), decoyDays: map(cycleDay, date), medList: list(str), decoySet: { kind: 'settings', key: 'zyklus' } },
   recipes: { own: list(ownRecipe), notes: map(str), cooking: map(listOf(num)) },
   week: { slots: map(shape({ id }), (k) => date(k.split('|')[0])), extra: list(shape({ key: str, text: str })) },
   diet: { allergens: list(str) },
@@ -108,7 +108,7 @@ function settings(key, value, defaults, miss) {
     const nul = NULLABLE[key]?.[k];
     if (nul && v !== null && !nul(v)) { miss(); continue; }
     const rule = SUB[key]?.[k];
-    out[k] = rule ? filter(rule, v, miss) : isObj(known) && Object.keys(known).length ? settings('', v, known, miss) : v;
+    out[k] = rule ? (rule.kind === 'settings' ? settings(rule.key, v, defaults, miss) : filter(rule, v, miss)) : isObj(known) && Object.keys(known).length ? settings('', v, known, miss) : v;
   }
   return out;
 }

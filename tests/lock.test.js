@@ -95,3 +95,36 @@ test('Sperren während eines Imports im Schein-Modus: die Tage landen nicht im e
   assert.equal(L.isDecoy(), false);
   assert.deepEqual(C.cycleDays(), {});
 });
+
+test('Schein-PIN verbirgt Verhütung, Lebensphase und Medikamente; eigene Angaben dort bleiben getrennt', async () => {
+  const { buildBackup, parseBackup } = await import('../js/core/backup.js');
+  fresh();
+  setProfile({ sex: 'f', cycle: 'yes' });
+  C.setCycleSettings({ method: 'pille', phase: 'schwanger', tol: 4, card: 'ring', rem: { period: false, pill: true, pillTime: '06:15' } });
+  C.addMed('Testmittel');
+  await L.setPin('pin', '2580');
+  await L.setPin('decoy', '1357');
+  L.relock();
+  await L.unlock('1357');
+  let s = C.cycleSettings();
+  assert.deepEqual([s.method, s.phase, s.tol, s.medList, s.rem.pillTime], ['none', 'normal', null, [], '21:00']);
+  assert.equal(s.card, 'ring', 'Darstellung bleibt gemeinsam');
+  assert.equal('decoySet' in s, false);
+  assert.equal(C.showFertile(), true);
+  assert.doesNotMatch(JSON.stringify(buildBackup(new Date(), { decoy: true }).data.zyklus), /pille|schwanger|Testmittel|06:15|decoySet/);
+  C.setCycleSettings({ method: 'kupfer' });
+  C.addMed('Scheinmittel');
+  s = C.cycleSettings();
+  assert.deepEqual([s.method, s.medList], ['kupfer', ['Scheinmittel']]);
+  assert.equal(buildBackup(new Date(), { decoy: true }).data.zyklus.method, 'kupfer');
+  C.removeMed('Scheinmittel');
+  await L.unlock('2580');
+  s = C.cycleSettings();
+  assert.deepEqual([s.method, s.phase, s.tol, s.medList, s.rem.pillTime], ['pille', 'schwanger', 4, ['Testmittel'], '06:15']);
+  const full = buildBackup();
+  assert.deepEqual(parseBackup(JSON.stringify(full)).dropped, {});
+  full.data.zyklus.decoySet = { method: 'kupfer', medList: 'x', track: [] };
+  const r = parseBackup(JSON.stringify(full));
+  assert.deepEqual(r.backup.data.zyklus.decoySet, { method: 'kupfer' });
+  assert.deepEqual(r.dropped, { zyklus: 2 });
+});

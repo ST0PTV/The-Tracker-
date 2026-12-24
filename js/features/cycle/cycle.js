@@ -1,11 +1,12 @@
 // Zyklus: Speicher und Zugriff (tt_zyklus). Einzige Stelle, die Zyklusdaten liest oder schreibt.
 // Datenform nach state.cycle in zyklus.js im Rezeptbuch (Copyright (c) 2026 JuliaKelp, MIT): days { 'JJJJ-MM-TT': Eintrag },
 // Einstellungen daneben. Neu: Kartenstil und Kalenderstil (Nutzerwunsch 2026-10-29), Methoden feiner (model.js).
-// Mit der Schein-PIN (core/lock.js) gilt ein eigener, leerer Datenbestand (decoyDays).
+// Mit der Schein-PIN (core/lock.js) gelten ein eigener, leerer Datenbestand (decoyDays) und eigene Angaben (decoySet).
 import * as store from '../../core/store.js';
 import { getProfile, setProfile } from '../../core/profile.js';
 import { isDecoy } from '../../core/lock.js';
 import { isoDate } from '../../core/format.js';
+import { clone } from '../../core/util.js';
 import * as M from './model.js';
 
 export const TRACK = [['temp', 'Basaltemperatur'], ['cm', 'Zervixschleim'], ['cervix', 'Muttermund'], ['sex', 'Sex'], ['pill', 'Pille'],
@@ -17,12 +18,18 @@ export const DEFAULTS = {
   track: { ...TRACK_DEFAULT }, medList: [],
   rem: { period: true, pill: true, pillTime: '21:00', temp: false, tempTime: '06:30' },
   days: {}, decoyDays: {},
+  decoySet: {}, // Angaben im Schein-Modus (Entscheidung 2026-12-24), siehe PRIVATE
   warn: {}, tol: null // 0.5.0: abgeschaltete Hinweise ({ id: false }) und eigenes Fenster in ± Tagen (null = aus)
 };
 store.define('zyklus', DEFAULTS);
+// Angaben, die etwas über die Person verraten. Mit der Schein-PIN gelten dafür Standardwerte bzw. decoySet.
+// Nur „Karte auf Heute“, Karten- und Kalenderstil bleiben gemeinsam. Auch core/backup.js entfernt sie.
+const PRIVATE = ['fert', 'method', 'phase', 'track', 'medList', 'rem', 'warn', 'tol'];
 
 function raw() {
   const c = store.get('zyklus');
+  if (!c.decoySet || typeof c.decoySet !== 'object') c.decoySet = {};
+  if (isDecoy()) for (const k of PRIVATE) c[k] = k in c.decoySet ? c.decoySet[k] : clone(DEFAULTS[k]);
   c.track = { ...TRACK_DEFAULT, ...(c.track || {}) };
   c.rem = { ...DEFAULTS.rem, ...(c.rem || {}) };
   if (!c.days || typeof c.days !== 'object') c.days = {};
@@ -36,11 +43,17 @@ function changed() { if (typeof document !== 'undefined') document.dispatchEvent
 
 /** Einstellungen ohne Tage. */
 export function cycleSettings() {
-  const { days, decoyDays, ...rest } = raw();
+  const { days, decoyDays, decoySet, ...rest } = raw();
   return rest;
 }
+/** Wohin eine Angabe geschrieben wird: im Schein-Modus nie über die echte. */
+function target(c, key) {
+  if (!isDecoy() || !PRIVATE.includes(key)) return c;
+  if (!c.decoySet || typeof c.decoySet !== 'object') c.decoySet = {};
+  return c.decoySet;
+}
 export function setCycleSettings(patch) {
-  const ok = store.update('zyklus', (c) => { Object.assign(c, patch); });
+  const ok = store.update('zyklus', (c) => { for (const [k, v] of Object.entries(patch)) target(c, k)[k] = v; });
   changed();
   return ok;
 }
@@ -78,10 +91,10 @@ export function importBleedDays(keys) {
 export function addMed(name) {
   const v = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 40);
   if (!v) return null;
-  store.update('zyklus', (c) => { c.medList = Array.isArray(c.medList) ? c.medList : []; if (v !== 'Schmerzmittel' && !c.medList.includes(v)) c.medList.push(v); });
+  store.update('zyklus', (c) => { const t = target(c, 'medList'); t.medList = Array.isArray(t.medList) ? t.medList : []; if (v !== 'Schmerzmittel' && !t.medList.includes(v)) t.medList.push(v); });
   return v;
 }
-export function removeMed(name) { store.update('zyklus', (c) => { c.medList = (c.medList || []).filter((m) => m !== name); }); }
+export function removeMed(name) { store.update('zyklus', (c) => { const t = target(c, 'medList'); t.medList = (t.medList || []).filter((m) => m !== name); }); }
 
 /** Löscht die Tage des aktuellen Datenbestands (Einstellungen bleiben). */
 export function deleteCycleDays() {

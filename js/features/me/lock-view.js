@@ -69,7 +69,7 @@ export function lockSettingsView(rerender) {
         : field('pin', L.on ? 'Neue PIN, 4 bis 8 Ziffern' : 'PIN, 4 bis 8 Ziffern'))),
     L.on ? [sec('Schein-PIN'),
       list(h('div', { class: 'cfg-pad' },
-        h('p', { class: 'small muted' }, 'Eine zweite PIN öffnet die App mit einem leeren Zyklus-Kalender. Was du dort einträgst, bleibt getrennt. Alles andere ist mit der Schein-PIN sichtbar.'),
+        h('p', { class: 'small muted' }, 'Eine zweite PIN öffnet die App mit einem leeren Zyklus-Kalender. Auch Verhütung, Lebensphase, Medikamente, Erinnerungen und Hinweise stehen dort auf Standard. Was du dort einträgst, bleibt getrennt. Alles andere ist mit der Schein-PIN sichtbar.'),
         L.decoyOn && editing !== 'decoy'
           ? h('div', { class: 'btn-row' }, h('button', { class: 'btn danger', type: 'button', disabled: decoy || undefined, onclick: () => { try { clearPin('decoy'); toast('Schein-PIN aus'); rerender(); } catch (e) { toast(e.message, { error: true }); } } }, 'Ausschalten'))
           : field('decoy', 'Schein-PIN, anders als die PIN')))] : null,
