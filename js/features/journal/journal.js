@@ -235,7 +235,8 @@ export function addSavedMeal(iso, id, meal) {
   const m = savedMeals().find((x) => x.id === id);
   if (!m || !MEALS.some((x) => x.id === meal)) return 0;
   const at = nowISO();
-  writeDay(iso, (list) => list.concat(m.items.map((it) => ({ ...it, id: uuid(), meal, at }))));
+  // itemOf auch hier: Mahlzeiten, die bis 0.5.4 aus Beispieldaten gespeichert wurden, tragen noch demo
+  writeDay(iso, (list) => list.concat(m.items.map((it) => ({ ...itemOf(it), id: uuid(), meal, at }))));
   return m.items.length;
 }
 

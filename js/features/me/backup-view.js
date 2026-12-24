@@ -51,14 +51,16 @@ async function pick(input, rerender) {
 
 function confirmBlock(rerender) {
   const s = pending.summary;
+  const lost = Object.values(pending.dropped).reduce((a, n) => a + n, 0);
   const parts = [[s.days, 'Tage im Tagebuch'], [s.weights, 'Gewichtseinträge'], [s.trainings, 'Trainings'], [s.plans, 'Trainingspläne'],
-    [s.cycleDays, 'Zyklustage'], [s.ownRecipes, 'eigene Rezepte'], [s.ownFoods, 'eigene Lebensmittel']].filter(([n]) => n > 0);
+    [isDecoy() ? 0 : s.cycleDays, 'Zyklustage'], [s.ownRecipes, 'eigene Rezepte'], [s.ownFoods, 'eigene Lebensmittel']].filter(([n]) => n > 0);
   return [sec('Wiederherstellen?'),
     list(h('div', { class: 'cfg-pad backup-confirm' },
       h('p', { class: 'small', style: 'margin:0 0 6px' }, h('b', {}, `Sicherung vom ${s.exportedAt ? dateDe(s.exportedAt) : '–'}`), s.version ? ` · The Tracker ${s.version}` : ''),
-      h('p', { class: 'small muted', style: 'margin:0' }, parts.length ? parts.map(([n, t]) => `${n} ${t}`).join(' · ') : 'Nur Einstellungen, keine Einträge.')),
+      h('p', { class: 'small muted', style: 'margin:0' }, parts.length ? parts.map(([n, t]) => `${n} ${t}`).join(' · ') : 'Nur Einstellungen, keine Einträge.'),
+      lost ? h('p', { class: 'small warn', style: 'margin:6px 0 0' }, `${lost} ${lost === 1 ? 'Angabe ist unlesbar und wird' : 'Angaben sind unlesbar und werden'} ausgelassen.`) : null),
       actionRow({ title: 'Alle Daten ersetzen', danger: true, onClick: () => {
-        const ok = applyBackup(pending.backup);
+        const ok = applyBackup(pending.backup, { decoy: isDecoy() });
         pending = null;
         if (!ok) { toast('Wiederherstellen fehlgeschlagen – die bisherigen Daten bleiben erhalten.', { error: true }); rerender(); return; }
         toast('Backup wiederhergestellt');

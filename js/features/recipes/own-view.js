@@ -66,7 +66,7 @@ function ownView(rerender) {
   drawRows();
   redraw();
 
-  const steps = h('textarea', { class: 'input own-steps', placeholder: 'Zwiebel würfeln.\nIn Öl anbraten.', 'aria-label': 'Schritte' });
+  const steps = h('textarea', { class: 'input own-steps', maxlength: '5000', placeholder: 'Zwiebel würfeln.\nIn Öl anbraten.', 'aria-label': 'Schritte' });
   steps.value = form.steps;
   steps.addEventListener('input', () => { form.steps = steps.value; });
   const mealChips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Passt zu' });

@@ -108,7 +108,8 @@ export const demoCycleCount = () => Object.values(raw().days).filter((e) => e &&
 export function removeDemoCycle() {
   const n = demoCycleCount();
   store.update('zyklus', (c) => { for (const [k, e] of Object.entries(c.days || {})) if (e && e.demo) delete c.days[k]; });
-  if (getProfile().demoCycle) setProfile({ cycle: null, demoCycle: null });
+  // Sind echte Tage übrig (z. B. bearbeitete Beispieltage), bleibt der Zyklus an, sonst wären sie unsichtbar.
+  if (getProfile().demoCycle) setProfile(Object.keys(raw().days).length ? { demoCycle: null } : { cycle: null, demoCycle: null });
   changed();
   return n;
 }

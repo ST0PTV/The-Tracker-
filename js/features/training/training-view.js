@@ -170,7 +170,7 @@ function openWarmupInfo() {
 }
 
 function openNoteEditor(exercise, rerender) {
-  const area = h('textarea', { class: 'area', rows: '4', 'aria-label': 'Notiz', placeholder: 'Variante, Geräteeinstellung, Ausführung' });
+  const area = h('textarea', { class: 'area', rows: '4', maxlength: '5000', 'aria-label': 'Notiz', placeholder: 'Variante, Geräteeinstellung, Ausführung' });
   area.value = exercise.note || '';
   const sheet = openSheet(h('div', { class: 'editor' },
     h('div', { class: 'field' }, area),
