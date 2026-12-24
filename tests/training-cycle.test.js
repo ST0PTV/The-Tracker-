@@ -82,3 +82,23 @@ test('Schein-PIN: Training sieht den leeren Bestand, echte Daten bleiben', async
   L.relock(); await L.unlock('2580');
   assert.equal(cycleState(today).a.dayNo, 10);
 });
+
+test('Bearbeiteter Beispieltag: Zyklus bleibt nach „Beispieldaten entfernen“ sichtbar', () => {
+  localStorage.clear();
+  const today = isoDate();
+  C.loadDemoCycle(generateDemoCycle({ today }));
+  C.setDayField(today, 'pain', 'Leicht');
+  C.removeDemoCycle();
+  assert.deepEqual(C.cycleDays(), { [today]: { pain: 'Leicht' } });
+  assert.equal(C.cycleAvailable(), true);
+});
+
+test('Import auf einen Beispieltag macht ihn echt', () => {
+  localStorage.clear();
+  const today = isoDate(), map = generateDemoCycle({ today });
+  C.loadDemoCycle(map);
+  const day = Object.keys(map).find((k) => map[k].bleed >= 2);
+  assert.equal(C.importBleedDays([day]), 1);
+  C.removeDemoCycle();
+  assert.deepEqual(C.cycleDays(), { [day]: { bleed: 3, imp: 1 } });
+});

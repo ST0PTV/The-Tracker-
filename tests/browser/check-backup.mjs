@@ -50,6 +50,7 @@ await p.evaluate(() => { localStorage.setItem('tt_days', '{}'); localStorage.set
 await go('/ich/daten');
 await p.setInputFiles('input[type=file]', file); await settle(p, 300);
 const conf = await p.evaluate(() => document.querySelector('.backup-confirm')?.innerText || '');
+ok(!/unlesbar/.test(conf), 'eigene Sicherung: nichts ausgelassen');
 ok(/Sicherung vom/.test(conf) && /Tage im Tagebuch/.test(conf) && /Trainings/.test(conf), `Bestätigung zeigt Inhalt (${conf.replace(/\s+/g, ' ').slice(0, 90)})`);
 await p.screenshot({ path: join(out, 'bestaetigen.png') });
 ok(await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('tt_days'))).length) === 0, 'vor „Ersetzen“ nichts geändert');
@@ -79,6 +80,17 @@ await go('/training/plaene'); await p.waitForSelector('text=Ganzkörper', { time
 await settle(p, 300);
 const pwn = await p.evaluate(() => ({ pwned: window.__pwned, polluted: ({}).polluted, js: [...document.querySelectorAll('a[href]')].filter((a) => /^\s*javascript:/i.test(a.getAttribute('href'))).length }));
 ok(pwn.pwned === undefined && pwn.polluted === undefined && pwn.js === 0, `Skript im Namen wird nicht ausgeführt (${JSON.stringify(pwn)})`);
+
+// Kaputte Einträge: werden gezählt und ausgelassen, die Seiten bleiben heil
+const broken = { ...bk, data: { ...bk.data, weight: { ...bk.data.weight, '2026-01-01': null }, water: { ...bk.data.water, log: { ...bk.data.water.log, '2026-01-01': [null] } } } };
+writeFileSync(evil, JSON.stringify(broken));
+await go('/ich/daten');
+await p.setInputFiles('input[type=file]', evil); await settle(p, 300);
+ok(/2 Angaben sind unlesbar und werden ausgelassen/.test(await p.locator('.backup-confirm').innerText()), 'Bestätigung nennt unlesbare Angaben');
+await p.screenshot({ path: join(out, 'unlesbar.png') });
+await Promise.all([p.waitForEvent('load', { timeout: 10000 }), p.click('.cfg-action:has-text("Alle Daten ersetzen")')]);
+await settle(p, 300);
+for (const r of ['/', '/ich/gewichtsziel', '/ich/wasser']) await go(r);
 
 // Alles löschen (zweistufig)
 await go('/ich/daten');

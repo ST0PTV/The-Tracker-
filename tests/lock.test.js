@@ -81,3 +81,17 @@ test('PIN vergessen: wipeAll löscht alle tt_-Keys (auch Training), fremde bleib
   assert.deepEqual(keys.filter((k) => k.startsWith('tt_')), ['tt_schema']);
   for (const [k, v] of Object.entries(FOREIGN)) assert.equal(localStorage.getItem(k), v);
 });
+
+test('Sperren während eines Imports im Schein-Modus: die Tage landen nicht im echten Zyklus', async () => {
+  fresh();
+  setProfile({ sex: 'f', cycle: 'yes' });
+  await L.setPin('pin', '2580');
+  await L.setPin('decoy', '1357');
+  L.relock();
+  await L.unlock('1357');
+  L.relock(); // z. B. Dateiauswahl schickt die App in den Hintergrund
+  C.importBleedDays(['2026-11-01']);
+  await L.unlock('2580');
+  assert.equal(L.isDecoy(), false);
+  assert.deepEqual(C.cycleDays(), {});
+});

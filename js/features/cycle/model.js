@@ -379,8 +379,9 @@ export function importDays(days, keys, today) {
   const out = { ...days };
   let n = 0;
   for (const k of keys) {
-    if (!isIso(k) || k > today || isBleed(out[k])) continue;
-    out[k] = { ...(out[k] || {}), bleed: 3, imp: 1 };
+    const old = out[k] && !out[k].demo ? out[k] : null; // erfundener Beispieltag weicht dem echten
+    if (!isIso(k) || k > today || isBleed(old)) continue;
+    out[k] = { ...old, bleed: 3, imp: 1 };
     n++;
   }
   return { days: out, added: n };

@@ -8,6 +8,7 @@
 // Neue Sicherungen schreiben „format“ weiter mit, damit ältere App-Stände sie noch einlesen.
 import * as store from './store.js';
 import { VERSION } from './version.js';
+import { checkContent } from './backup-check.js';
 
 export const APP_ID = 'the-tracker';
 export const SCHEMA_VERSION = store.SCHEMA_VERSION;
@@ -22,12 +23,13 @@ export function migrate(data, from) {
   let out = data;
   for (let v = from; v < SCHEMA_VERSION; v++) {
     if (typeof MIGRATIONS[v] !== 'function') return { ok: false, error: `Die Sicherung (Schema ${from}) kann nicht übernommen werden.` };
-    out = MIGRATIONS[v](out);
+    // Der Inhalt ist hier noch ungeprüft: Stolpert ein Schritt über kaputte Daten, bleibt es bei einer Meldung.
+    try { out = MIGRATIONS[v](out); } catch { return { ok: false, error: `Die Sicherung (Schema ${from}) kann nicht übernommen werden.` }; }
   }
   return { ok: true, data: out };
 }
 export const MAX_BYTES = 20 * 1024 * 1024;
-export const MAX_TEXT = 5000;
+export const MAX_TEXT = 20000; // wie im Calorie Tracker; Notizen im Training hatten bis 0.5.4 keine eigene Grenze
 
 // Keys des Trainingsbereichs: werden erst beim Öffnen des Tabs angemeldet (js/features/training/store.js),
 // gehören aber ins Backup. tests/backup.test.js prüft, dass die Liste mit dem Trainingsbereich übereinstimmt.
@@ -84,7 +86,7 @@ const sameShape = (v, fallback) => {
 
 /**
  * Prüft den Text einer Sicherungsdatei, ändert nichts.
- * → { ok: true, backup, summary } oder { ok: false, error: 'Text für die Meldung' }
+ * → { ok: true, backup, summary, dropped } (dropped: { Bereich: Zahl ausgelassener Einträge }) oder { ok: false, error: 'Text für die Meldung' }
  */
 export function parseBackup(text) {
   if (typeof text !== 'string' || !text.trim()) return { ok: false, error: 'Die Datei ist leer.' };
@@ -101,11 +103,11 @@ export function parseBackup(text) {
   const m = migrate(b.data, schema);
   if (!m.ok) return { ok: false, error: m.error };
   const ok = allowed();
-  const data = {};
+  const defaultsOf = (k) => (LAZY_KEYS.includes(k) ? (k === 'training_settings' ? {} : []) : store.defaultOf(k));
+  let data = {};
   for (const [k, v] of Object.entries(m.data)) {
     if (!KEY_RE.test(k) || !ok.has(k)) return { ok: false, error: `Unbekannter Bereich in der Sicherung: „${k.slice(0, 40)}“.` };
-    const fallback = LAZY_KEYS.includes(k) ? (k === 'training_settings' ? {} : []) : store.defaultOf(k);
-    if (!sameShape(v, fallback)) return { ok: false, error: `Der Bereich „${k}“ hat eine falsche Form.` };
+    if (!sameShape(v, defaultsOf(k))) return { ok: false, error: `Der Bereich „${k}“ hat eine falsche Form.` };
     data[k] = v;
   }
   // Tagebuch: jeder Tag ist eine Liste von Einträgen (sonst bricht die Anzeige nach dem Import).
@@ -121,7 +123,10 @@ export function parseBackup(text) {
       if (ids.some((id) => typeof id !== 'string' || !id) || new Set(ids).size !== ids.length) return { ok: false, error: `Im Bereich „${k}“ fehlen Kennungen oder sind doppelt.` };
     }
   }
-  return { ok: true, backup: { ...b, schemaVersion: SCHEMA_VERSION, data }, summary: summarize(b, data) };
+  // Einzelne unlesbare Einträge auslassen und zählen, statt die ganze Sicherung abzulehnen
+  const checked = checkContent(data, defaultsOf);
+  data = checked.data;
+  return { ok: true, backup: { ...b, schemaVersion: SCHEMA_VERSION, data }, summary: summarize(b, data), dropped: checked.dropped };
 }
 
 /** Kurze Übersicht für die Bestätigung. */
@@ -141,7 +146,12 @@ export function summarize(b, data = b.data) {
   };
 }
 
-/** Ersetzt alle Daten durch die geprüfte Sicherung. PIN bleibt. true = geschafft, false = alter Stand bleibt. */
-export function applyBackup(backup) {
-  return store.replaceOwn(backup.data, (k) => k === 'lock');
+/**
+ * Ersetzt alle Daten durch die geprüfte Sicherung. PIN bleibt. true = geschafft, false = alter Stand bleibt.
+ * decoy (mit Schein-PIN entsperrt): Der Zyklus auf dem Gerät bleibt unangetastet. Sonst löschte eine Sicherung aus dem
+ * Schein-Modus unbemerkt die echten Tage, und eine echte Sicherung würde sie hinter der Schein-PIN austauschen.
+ */
+export function applyBackup(backup, { decoy = false } = {}) {
+  const keep = (k) => k === 'lock' || (decoy && k === 'zyklus');
+  return store.replaceOwn(Object.fromEntries(Object.entries(backup.data).filter(([k]) => !keep(k))), keep);
 }

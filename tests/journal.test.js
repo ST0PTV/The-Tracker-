@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MemoryStorage } from './helpers.js';
 import { addEntry, updateEntry, removeEntry, restoreEntry, copyEntries, entriesOf, dayTotals, sumEntries,
-  toggleFav, isFav, recent, lastGrams, makeEntry } from '../js/features/journal/journal.js';
+  toggleFav, isFav, recent, lastGrams, makeEntry, addSavedMeal, removeDemo } from '../js/features/journal/journal.js';
 import { ringParts } from '../js/features/journal/day-card.js';
 import { kcalFloor } from '../js/core/profile.js';
 
@@ -126,4 +126,11 @@ test('entriesOf liefert Kopien: Ändern des Ergebnisses ändert den Speicher nic
   assert.equal(entriesOf('2026-11-01')[0].grams, 60);
   updateEntry('2026-11-01', list[0].id, { grams: 80 });
   assert.equal(entriesOf('2026-11-01')[0].grams, 80, 'nach dem Schreiben sofort der neue Stand');
+});
+
+test('Alte gespeicherte Mahlzeit mit demo-Rest (bis 0.5.4) ergibt echte Einträge', () => {
+  globalThis.localStorage.setItem('tt_meals', JSON.stringify([{ id: 'm', name: 'Alt', items: [{ n: 'Brot', grams: 50, k: 250, demo: true }] }]));
+  assert.equal(addSavedMeal('2026-11-20', 'm', 'lunch'), 1);
+  removeDemo();
+  assert.equal(entriesOf('2026-11-20').filter((e) => e.n === 'Brot').length, 1);
 });

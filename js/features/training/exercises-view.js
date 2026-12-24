@@ -312,7 +312,7 @@ export function openEditor(existing, rerender) {
   const pool = ex.source?.origin === 'builtin' ? poolEntry(ex.source.ref) : null;
 
   const nameInput = h('input', { class: 'input', type: 'text', value: ex.name, placeholder: 'z. B. High Row', 'aria-label': 'Name', maxlength: '80', autocapitalize: 'sentences' });
-  const noteInput = h('textarea', { class: 'area', rows: '3', placeholder: 'Variante, Geräteeinstellung, Ausführung – z. B. Plate Loaded (Hammer), Sitz 4, Griff eng', 'aria-label': 'Notiz' });
+  const noteInput = h('textarea', { class: 'area', rows: '3', maxlength: '5000', placeholder: 'Variante, Geräteeinstellung, Ausführung – z. B. Plate Loaded (Hammer), Sitz 4, Griff eng', 'aria-label': 'Notiz' });
   noteInput.value = ex.note;
   nameInput.addEventListener('input', () => { ex.name = nameInput.value; });
   noteInput.addEventListener('input', () => { ex.note = noteInput.value; });

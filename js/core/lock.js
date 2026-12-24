@@ -24,8 +24,9 @@ export const validPin = (pin) => /^\d{4,8}$/.test(String(pin || ''));
 export function isLocked() {
   return lockSettings().on && !unlocked;
 }
-/** Mit der Schein-PIN entsperrt (dann gilt der leere Zyklus-Datenbestand). */
-export const isDecoy = () => decoy && unlocked;
+/** Zuletzt mit der Schein-PIN entsperrt (dann gilt der leere Zyklus-Datenbestand). Gilt auch nach dem Sperren weiter, bis
+ *  neu entsperrt wird: Läuft beim Sperren noch etwas (z. B. ein Datei-Import), landet es nicht in den echten Tagen. */
+export const isDecoy = () => decoy;
 
 function changed() { if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('tt-lock')); }
 
@@ -42,7 +43,7 @@ export async function unlock(pin) {
 /** Sperrt sofort wieder (beim Verlassen der App). */
 export function relock() {
   if (!store.get('lock').pin) return;
-  unlocked = false; decoy = false; changed();
+  unlocked = false; changed();
 }
 
 /** PIN setzen oder ändern. kind: 'pin' | 'decoy'. Wirft mit verständlicher Meldung. */
